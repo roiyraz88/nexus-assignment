@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Coupon Marketplace</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #222; }
+    header {
+      background: #1a1a2e; color: #fff; padding: 1rem 2rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { font-size: 1.4rem; }
+    header a { color: #aaa; text-decoration: none; font-size: 0.9rem; }
+    header a:hover { color: #fff; }
+    main { max-width: 1000px; margin: 2rem auto; padding: 0 1rem; }
+    .auth-box {
+      background: #fff; border-radius: 8px; padding: 1.5rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 1.5rem;
+      display: flex; gap: 0.8rem; align-items: center;
+    }
+    .auth-box label { font-weight: 600; white-space: nowrap; }
+    .auth-box input {
+      flex: 1; padding: 0.5rem 0.8rem; border: 1px solid #ccc;
+      border-radius: 6px; font-size: 0.9rem;
+    }
+    .auth-box button {
+      padding: 0.5rem 1.2rem; background: #1a1a2e; color: #fff;
+      border: none; border-radius: 6px; cursor: pointer;
+    }
+    .tabs { display: flex; gap: 0; margin-bottom: 0; }
+    .tab {
+      padding: 0.7rem 1.5rem; background: #ddd; border: none; cursor: pointer;
+      font-size: 0.95rem; border-radius: 6px 6px 0 0; margin-right: 4px;
+    }
+    .tab.active { background: #fff; font-weight: 600; }
+    .panel {
+      background: #fff; border-radius: 0 8px 8px 8px;
+      padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    /* Form */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.3rem; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.85rem; font-weight: 600; color: #444; }
+    input, select, textarea {
+      padding: 0.5rem 0.8rem; border: 1px solid #ccc; border-radius: 6px;
+      font-size: 0.9rem; width: 100%;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    .btn-primary {
+      margin-top: 1rem; padding: 0.7rem 1.5rem; background: #1a1a2e; color: #fff;
+      border: none; border-radius: 6px; cursor: pointer; font-size: 0.95rem;
+    }
+    .btn-primary:hover { background: #16213e; }
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th { text-align: left; padding: 0.6rem 0.8rem; background: #f0f0f0; font-weight: 600; }
+    td { padding: 0.6rem 0.8rem; border-top: 1px solid #eee; vertical-align: middle; }
+    tr:hover td { background: #fafafa; }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-sold { background: #fee2e2; color: #b91c1c; }
+    .badge-avail { background: #d1fae5; color: #065f46; }
+    .btn-sm {
+      padding: 0.3rem 0.7rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8rem;
+    }
+    .btn-delete { background: #fee2e2; color: #b91c1c; }
+    .btn-delete:hover { background: #fecaca; }
+    .banner {
+      padding: 0.8rem 1rem; border-radius: 6px; margin-bottom: 1rem;
+      display: none; font-size: 0.9rem;
+    }
+    .banner.success { background: #d1fae5; color: #065f46; }
+    .banner.error { background: #fee2e2; color: #b91c1c; }
+    img.thumb { width: 48px; height: 40px; object-fit: cover; border-radius: 4px; background: #eee; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Admin Panel</h1>
+    <a href="/">← Marketplace</a>
+  </header>
+
+  <main>
+    <div class="auth-box">
+      <label for="token">Admin Token:</label>
+      <input type="password" id="token" placeholder="Enter admin bearer token" />
+      <button onclick="loadProducts()">Authenticate & Load</button>
+    </div>
+
+    <div id="banner" class="banner"></div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('list')">All Coupons</button>
+      <button class="tab" onclick="showTab('create')">Create Coupon</button>
+    </div>
+
+    <div class="panel">
+      <!-- List panel -->
+      <div id="panel-list">
+        <table id="product-table">
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>Name</th>
+              <th>Cost</th>
+              <th>Margin %</th>
+              <th>Min. Sell</th>
+              <th>Status</th>
+              <th>Value</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <p id="no-products" style="color:#888;text-align:center;padding:2rem;display:none">No products found. Create one!</p>
+      </div>
+
+      <!-- Create panel -->
+      <div id="panel-create" style="display:none">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Name *</label>
+            <input type="text" id="f-name" placeholder="Amazon $100 Gift Card" />
+          </div>
+          <div class="form-group">
+            <label>Image URL *</label>
+            <input type="text" id="f-image" placeholder="https://..." />
+          </div>
+          <div class="form-group full">
+            <label>Description</label>
+            <textarea id="f-desc" placeholder="Optional description"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Cost Price ($) *</label>
+            <input type="number" id="f-cost" min="0" step="0.01" placeholder="80.00" />
+          </div>
+          <div class="form-group">
+            <label>Margin (%) *</label>
+            <input type="number" id="f-margin" min="0" step="0.01" placeholder="25" />
+          </div>
+          <div class="form-group">
+            <label>Value Type *</label>
+            <select id="f-vtype">
+              <option value="STRING">STRING</option>
+              <option value="IMAGE">IMAGE</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Coupon Value *</label>
+            <input type="text" id="f-value" placeholder="ABCD-1234" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="createCoupon()">Create Coupon</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const getToken = () => document.getElementById('token').value.trim();
+
+    function authHeaders() {
+      return { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` };
+    }
+
+    // Restore token from sessionStorage on page load (cleared when tab closes)
+    window.addEventListener('load', () => {
+      const saved = sessionStorage.getItem('admin_token');
+      if (saved) {
+        document.getElementById('token').value = saved;
+        loadProducts();
+      }
+    });
+
+    // Save token to sessionStorage on input change
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('token').addEventListener('input', (e) => {
+        if (e.target.value.trim()) sessionStorage.setItem('admin_token', e.target.value.trim());
+        else sessionStorage.removeItem('admin_token');
+      });
+    });
+
+    function showTab(name) {
+      document.querySelectorAll('.tab').forEach((t, i) => {
+        t.classList.toggle('active', (i === 0 && name === 'list') || (i === 1 && name === 'create'));
+      });
+      document.getElementById('panel-list').style.display = name === 'list' ? '' : 'none';
+      document.getElementById('panel-create').style.display = name === 'create' ? '' : 'none';
+    }
+
+    function showBanner(msg, type) {
+      const el = document.getElementById('banner');
+      el.textContent = msg;
+      el.className = `banner ${type}`;
+      el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 4000);
+    }
+
+    async function loadProducts() {
+      if (!getToken()) { showBanner('Enter admin token first.', 'error'); return; }
+      sessionStorage.setItem('admin_token', getToken());
+      try {
+        const res = await fetch('/api/v1/admin/products', { headers: authHeaders() });
+        if (res.status === 401) {
+          sessionStorage.removeItem('admin_token');
+          showBanner('Invalid token.', 'error');
+          return;
+        }
+        const products = await res.json();
+        showBanner('Authenticated successfully.', 'success');
+        renderTable(products);
+      } catch (e) {
+        showBanner('Failed to load products.', 'error');
+      }
+    }
+
+    function renderTable(products) {
+      const tbody = document.getElementById('tbody');
+      const noEl = document.getElementById('no-products');
+      tbody.innerHTML = '';
+      if (!products.length) { noEl.style.display = 'block'; return; }
+      noEl.style.display = 'none';
+      products.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><img class="thumb" src="${p.image_url}" alt="" onerror="this.style.background='#ccc'"></td>
+          <td><strong>${p.name}</strong><br><span style="color:#888;font-size:0.8rem">${p.id}</span></td>
+          <td>$${p.cost_price.toFixed(2)}</td>
+          <td>${p.margin_percentage}%</td>
+          <td>$${p.minimum_sell_price.toFixed(2)}</td>
+          <td><span class="badge ${p.is_sold ? 'badge-sold' : 'badge-avail'}">${p.is_sold ? 'SOLD' : 'AVAILABLE'}</span></td>
+          <td style="font-family:monospace">${p.value_type}: ${p.value}</td>
+          <td><button class="btn-sm btn-delete" onclick="deleteProduct('${p.id}')">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm('Delete this product?')) return;
+      try {
+        const res = await fetch(`/api/v1/admin/products/${id}`, {
+          method: 'DELETE', headers: authHeaders()
+        });
+        if (res.status === 401) { showBanner('Invalid token.', 'error'); return; }
+        if (res.ok) { showBanner('Product deleted.', 'success'); loadProducts(); }
+        else { const d = await res.json(); showBanner(d.message, 'error'); }
+      } catch (e) {
+        showBanner('Delete failed.', 'error');
+      }
+    }
+
+    async function createCoupon() {
+      const payload = {
+        name: document.getElementById('f-name').value.trim(),
+        description: document.getElementById('f-desc').value.trim(),
+        image_url: document.getElementById('f-image').value.trim(),
+        cost_price: parseFloat(document.getElementById('f-cost').value),
+        margin_percentage: parseFloat(document.getElementById('f-margin').value),
+        value_type: document.getElementById('f-vtype').value,
+        value: document.getElementById('f-value').value.trim(),
+      };
+
+      if (!payload.name || !payload.image_url || isNaN(payload.cost_price) || isNaN(payload.margin_percentage) || !payload.value) {
+        showBanner('Fill in all required fields.', 'error'); return;
+      }
+
+      try {
+        const res = await fetch('/api/v1/admin/products', {
+          method: 'POST', headers: authHeaders(), body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showBanner('Coupon created! Min sell price: $' + data.minimum_sell_price.toFixed(2), 'success');
+          ['f-name','f-image','f-desc','f-cost','f-margin','f-value'].forEach(id => document.getElementById(id).value = '');
+          showTab('list');
+          loadProducts();
+        } else {
+          showBanner(data.message || 'Create failed.', 'error');
+        }
+      } catch (e) {
+        showBanner('Create failed.', 'error');
+      }
+    }
+  </script>
+</body>
+</html>
